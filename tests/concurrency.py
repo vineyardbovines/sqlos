@@ -72,7 +72,7 @@ def overlap(first_sql, second_sql):
 
 query(f'CREATE DATABASE {database}', base)
 try:
-    for path in ('sql/001_sqlcpu.sql', 'sql/002_processes.sql', 'sql/003_syscalls.sql', 'sql/004_sqlfs.sql', 'sql/005_terminal.sql', 'sql/006_checkpoints.sql'):
+    for path in ('sql/001_sqlcpu.sql', 'sql/002_processes.sql', 'sql/003_syscalls.sql', 'sql/004_sqlfs.sql', 'sql/005_terminal.sql', 'sql/006_checkpoints.sql', 'sql/007_execution.sql'):
         query(Path(path).read_text())
     query("""
       INSERT INTO sqlos.program(name) VALUES ('loop');

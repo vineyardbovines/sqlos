@@ -56,6 +56,12 @@ try {
   await db.exec('ROLLBACK');
   console.log('PASS: SQLFS/terminal migration preserves sleeping guests and their remaining schedule');
   await file('examples/file-program.sql');
+  const beforeOptimization = await snapshot();
+  const previewBeforeOptimization = await rows('SELECT * FROM sqlos.system_trace(200) ORDER BY tick');
+  await file('sql/007_execution.sql');
+  assert.deepEqual(await snapshot(), beforeOptimization);
+  assert.deepEqual(await rows('SELECT * FROM sqlos.system_trace(200) ORDER BY tick'), previewBeforeOptimization);
+  console.log('PASS: execution optimization preserves the populated world and remaining trace');
   const populated = await snapshot();
   for (const path of ['tests/sqlcpu.sql', 'tests/processes.sql', 'tests/kernel.sql', 'tests/filesystem.sql', 'tests/terminal.sql']) await file(path);
   assert.deepEqual(await snapshot(), populated);

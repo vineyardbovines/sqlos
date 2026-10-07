@@ -58,19 +58,20 @@ Foreign key violation: head references own ass.
 
 ## Timing: deliberately turn-based
 
-On this environment's PostgreSQL 18.3/PGlite 0.5.8, the focused game run measured
-roughly **1.1–1.3 seconds per ordinary/growing move**, about **3 seconds to boot
-or restart**, and **1.6 seconds** for the tested near-full-board food search.
-The original full-board repaint cost roughly 9 seconds per move; guest code now
-updates only changed frame-buffer cells. These are local measurements, not
-native PostgreSQL benchmarks; `npm run test:snake` prints fresh timings.
+On this environment's PostgreSQL 18.3/PGlite 0.5.8, migration 007 reduced a
+164-instruction move from a median **1128 ms to 264 ms** across five repetitions
+of the same saved world. The original full-board repaint once cost roughly nine
+seconds; guest rendering was optimized first, then the relational execution
+engine. Guest memory remains rows. See [performance](performance.md) for query
+plan evidence, reproducible commands, and the unmeasured native comparison.
+`npm run test:snake` prints fresh timings across gameplay scenarios.
 
 There is no real-time movement timer and no use of logical SLEEP as a wall-clock
 delay. Each delivered direction key causes one guest turn, followed by a blocking
 stdin READ. The host submits 2048-instruction budgets until the guest blocks or
 exits and ignores key events received while a turn is in flight. Let each move
-finish before pressing the next key. This is playable, but not smooth arcade
-Snake; faster execution is future work. All CPU and scheduler decisions remain
+finish before pressing the next key. The controls remain turn-based; faster execution has not changed the pacing
+contract or added an automatic movement timer. All CPU and scheduler decisions remain
 SQL despite the host controlling when to submit a budget.
 
 ## Rollback without a long transaction

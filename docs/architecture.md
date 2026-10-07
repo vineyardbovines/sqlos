@@ -95,7 +95,8 @@ are atomic to outside readers. The [v0.3 syscall ABI](syscalls.md) defines sleep
 `world_frames(budget)` is a read-only recursive relation containing every cell
 of every process, all inode/descriptor slots, per-process control fields and
 repeated scheduler fields. `kernel_frames` projects CPU cells with its v0.3 shape.
-The recursive term uses windows to choose a runnable PID:
+The recursive term materializes its current frame, extracts one control row
+per process, and orders eligible PIDs to choose the next process:
 
 1. Continue the current process if it is READY and has quantum remaining.
 2. Otherwise choose the least READY PID greater than the cursor.
@@ -103,7 +104,7 @@ The recursive term uses windows to choose a runnable PID:
 4. If no process is READY, jump to the earliest waiting deadline and select again.
    If no sleeper exists either, stop. Idle time consumes no instruction budget.
 
-After selection, operand and memory windows partition by PID. `cpu_effect`
+After selection, register and memory lookups filter the current frame by PID. `cpu_effect`
 evaluates the selected instruction; TRAP delegates to the pure SQL
 kernel effect functions. Only the chosen process executes an instruction; other
 contexts pass through, except sleepers whose deadline is reached become READY.
@@ -139,7 +140,7 @@ serialization failures. This lock serializes the virtual CPU, not all unrelated
 database work or standalone CPU contexts.
 
 The full relation includes stopped contexts, so cost is roughly budget × all
-allocated process cells, with extra window-processing overhead. Large process
+allocated process cells, with per-iteration relational lookup and materialization overhead. Large process
 populations and memory allocations are deliberately not optimized yet. The
 clock advances only when a client submits a run query; no host scheduler or
 background daemon is required.
@@ -239,3 +240,18 @@ that world atomically under the scheduler lock. It does not keep a transaction
 open between capture and restoration. Code and identity sequences are not
 snapshotted. Taking a snapshot before input delivery means restoring it removes
 the fatal byte, rather than immediately replaying the same failed action.
+
+## Execution optimization (migration 007)
+
+`current_frame AS MATERIALIZED` holds exactly one iteration of the recursive
+working relation. The recursive name occurs once; subsequent local CTEs reuse
+those rows to select a process and look up operands. A single effect row is
+calculated for the selected instruction, then joined back to apply the changes.
+Registers and RAM remain one row per cell. TRAP-specific buffer/path/descriptor
+work is fed only by relevant syscalls, and kernel effects are materialized once.
+The standalone CPU tracing implementation retains its earlier window strategy.
+
+Every intermediate world-frame field is compared against the old SQL engine in
+five differential scenarios, in addition to the existing behavioral suites.
+See [performance](performance.md) for before/after timings and execution-plan
+counts. Native timings remain unverified because this sandbox blocks startup.

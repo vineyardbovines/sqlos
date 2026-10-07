@@ -17,7 +17,8 @@ npm run snake
 
 WASD/arrows move, R restarts, Q quits, and **U restores the world to before the
 last delivered key**, including a fatal move. The game is turn-based: measured
-moves take roughly 1.1–1.3 seconds on this environment's PGlite PostgreSQL.
+a benchmarked 164-instruction move now takes about 264 ms on this environment's
+PGlite PostgreSQL, down from 1128 ms. See [execution performance](docs/performance.md).
 All game rules and board rendering execute as [guest assembly](programs/snake.asm).
 The host only captures keys, submits budgets, renders output bytes, and operates
 SQL checkpoints. See [Snake, pacing, and rollback](docs/snake.md).
@@ -66,15 +67,16 @@ on a new volume; `make install` is for an empty database and intentionally fails
 if `sqlos` already exists. Upgrade an existing database **once**:
 
 ```sh
-make upgrade       # from v0.3: applies 004, 005, 006
+make upgrade       # from v0.3: applies 004 through 007
 # Choose the matching starting version instead if older/newer:
-make upgrade-v02   # from v0.2: applies 003 through 006
-make upgrade-v01   # from v0.1: applies 002 through 006
-make upgrade-v04   # SQLFS already installed: applies 005 and 006
+make upgrade-v02   # from v0.2: applies 003 through 007
+make upgrade-v01   # from v0.1: applies 002 through 007
+make upgrade-v04   # SQLFS already installed: applies 005 through 007
+make upgrade-execution # already through 006: apply only the execution optimization
 ```
 
-Migrations preserve existing machines and scheduler progress. They deliberately
-fail if already installed. No data volume needs to be deleted.
+Migrations preserve existing machines and scheduler progress. Schema migrations deliberately
+fail if already installed; the execution-only function update is repeatable. No data volume needs to be deleted.
 
 To use an existing PostgreSQL 14+ server, create an **empty development database**:
 
@@ -201,13 +203,14 @@ Use separate statements for loading, booting, running and reading results.
 
 ## What really happens in SQL
 
-Migrations live in `sql/001_sqlcpu.sql` through `sql/006_checkpoints.sql`.
+Migrations live in `sql/001_sqlcpu.sql` through `sql/007_execution.sql`.
 `trace` uses a recursive working relation with one row per CPU cell, joins PC
 to code, broadcasts operands with window functions, and projects the next state.
 It uses neither JSON memory nor a procedural instruction loop.
 
 `world_frames` adds process scheduling, inode rows and descriptor rows to that
-working relation. SQL performs path resolution, buffer validation, file reads and
+working relation. Its iteration-local CTE materializes each frame once and computes
+the selected instruction or syscall once before applying the effects to rows. SQL performs path resolution, buffer validation, file reads and
 writes, stdin consumption, and wakeups. `run_system` locks the scheduler and
 atomically saves CPU, kernel, filesystem and console effects. An enclosing
 `ROLLBACK` undoes all of them. The read-only trace APIs do not persist effects.
@@ -241,9 +244,13 @@ paths, same-batch cross-process visibility, and rollback. Terminal/assembler and
 checkpoint checks add **20 assertions**: **203 SQL assertions** total.
 
 The npm suite also checks migrations and preservation of a populated system,
-then runs **14 actual guest-game checks** for movement, growth, food placement,
+compares five execution scenarios against the old engine at every intermediate
+frame (including split budgets and rollback), then runs **14 actual guest-game checks** for movement, growth, food placement,
 collisions/messages, input, restart, win/quit, and restoration followed by a
 different surviving turn. `npm run test:snake` runs that suite with timing output.
+`npm run benchmark` compares both engines on identical saved guest state and
+checks execution-plan counters; native benchmark commands are in
+[performance](docs/performance.md).
 
 All suites, migration checks and demos executed on **PostgreSQL 18.3 via PGlite
 0.5.8**. The interactive Snake launcher was exercised in a PTY, including arrow

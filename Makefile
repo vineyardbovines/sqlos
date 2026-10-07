@@ -2,21 +2,25 @@ SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
 PSQL ?= docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U sqlos -d sqlos
 
-.PHONY: up down install upgrade upgrade-v01 upgrade-v02 upgrade-v04 demo demo-kernel snake demo-processes demo-cpu test test-concurrency psql test-wasm demo-wasm
+.PHONY: up down install upgrade upgrade-v01 upgrade-v02 upgrade-v04 upgrade-execution benchmark demo demo-kernel snake demo-processes demo-cpu test test-concurrency psql test-wasm demo-wasm
 up:
 	docker compose up -d --wait
 down:
 	docker compose down
 install:
-	cat sql/001_sqlcpu.sql sql/002_processes.sql sql/003_syscalls.sql sql/004_sqlfs.sql sql/005_terminal.sql sql/006_checkpoints.sql | $(PSQL)
+	cat sql/001_sqlcpu.sql sql/002_processes.sql sql/003_syscalls.sql sql/004_sqlfs.sql sql/005_terminal.sql sql/006_checkpoints.sql sql/007_execution.sql | $(PSQL)
 upgrade:
-	cat sql/004_sqlfs.sql sql/005_terminal.sql sql/006_checkpoints.sql | $(PSQL)
+	cat sql/004_sqlfs.sql sql/005_terminal.sql sql/006_checkpoints.sql sql/007_execution.sql | $(PSQL)
 upgrade-v02:
-	cat sql/003_syscalls.sql sql/004_sqlfs.sql sql/005_terminal.sql sql/006_checkpoints.sql | $(PSQL)
+	cat sql/003_syscalls.sql sql/004_sqlfs.sql sql/005_terminal.sql sql/006_checkpoints.sql sql/007_execution.sql | $(PSQL)
 upgrade-v04:
-	cat sql/005_terminal.sql sql/006_checkpoints.sql | $(PSQL)
+	cat sql/005_terminal.sql sql/006_checkpoints.sql sql/007_execution.sql | $(PSQL)
 upgrade-v01:
-	cat sql/002_processes.sql sql/003_syscalls.sql sql/004_sqlfs.sql sql/005_terminal.sql sql/006_checkpoints.sql | $(PSQL)
+	cat sql/002_processes.sql sql/003_syscalls.sql sql/004_sqlfs.sql sql/005_terminal.sql sql/006_checkpoints.sql sql/007_execution.sql | $(PSQL)
+upgrade-execution:
+	$(PSQL) < sql/007_execution.sql
+benchmark:
+	npm run benchmark
 demo:
 	cat examples/file-program.sql examples/filesystem.sql | $(PSQL)
 demo-kernel:

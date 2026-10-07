@@ -71,8 +71,8 @@ inode rows; no serialized whole-filesystem blob hides their transitions.
 
 At batch start, the recursive `fs_tree` view computes paths from parent links.
 During execution, inode rows carry those derived paths. `path_info` recursively
-constructs the requested prefixes, and window queries match them against the
-current inode rows. Creation preserves the path/parent relationship. Paths are
+constructs the requested prefixes, and SQL lookups match them against the current inode rows. Migration 007
+materializes those lookups once per filesystem syscall. Creation preserves the path/parent relationship. Paths are
 not duplicated in the persistent inode table.
 
 `run_system` saves final inodes and descriptors alongside CPU cells, contexts,
