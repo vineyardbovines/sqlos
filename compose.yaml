@@ -1,0 +1,25 @@
+name: sqlos
+services:
+  postgres:
+    image: postgres:17.6-bookworm
+    environment:
+      POSTGRES_USER: sqlos
+      POSTGRES_PASSWORD: sqlos-dev
+      POSTGRES_DB: sqlos
+    ports:
+      - "127.0.0.1:${SQLOS_PORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql/001_sqlcpu.sql:/docker-entrypoint-initdb.d/001_sqlcpu.sql:ro
+      - ./sql/002_processes.sql:/docker-entrypoint-initdb.d/002_processes.sql:ro
+      - ./sql/003_syscalls.sql:/docker-entrypoint-initdb.d/003_syscalls.sql:ro
+      - ./sql/004_sqlfs.sql:/docker-entrypoint-initdb.d/004_sqlfs.sql:ro
+      - ./sql/005_terminal.sql:/docker-entrypoint-initdb.d/005_terminal.sql:ro
+      - ./sql/006_checkpoints.sql:/docker-entrypoint-initdb.d/006_checkpoints.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sqlos -d sqlos"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+volumes:
+  pgdata:

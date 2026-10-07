@@ -1,0 +1,38 @@
+name: SQLCPU
+on: [push, pull_request]
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        postgres: ['14', '17', '18']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_USER: sqlos
+          POSTGRES_PASSWORD: sqlos-test
+          POSTGRES_DB: sqlos
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sqlos -d sqlos"
+          --health-interval 2s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: sqlos
+      PGPASSWORD: sqlos-test
+      PGDATABASE: sqlos
+    steps:
+      - uses: actions/checkout@v4
+      - run: make install test test-concurrency demo PSQL='psql -X -v ON_ERROR_STOP=1'
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test

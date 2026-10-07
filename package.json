@@ -1,0 +1,17 @@
+{
+  "name": "sqlos-dev-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/pglite.mjs tests/sqlcpu.sql tests/processes.sql tests/kernel.sql tests/filesystem.sql tests/terminal.sql && node tests/upgrade.mjs && node tests/snake.mjs",
+    "demo": "node scripts/pglite.mjs examples/filesystem.sql",
+    "demo:processes": "node scripts/pglite.mjs examples/processes.sql",
+    "demo:cpu": "node scripts/pglite.mjs examples/demo.sql",
+    "test:snake": "node tests/snake.mjs",
+    "snake": "node scripts/snake.mjs",
+    "demo:kernel": "node scripts/pglite.mjs examples/kernel.sql"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.8"
+  }
+}
