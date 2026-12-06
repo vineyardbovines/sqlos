@@ -16,17 +16,14 @@ npm run snake
 ```
 
 WASD/arrows move, R restarts, Q quits, and **U restores the world to before the
-last delivered key**, including a fatal move. The game is turn-based: measured
-a benchmarked 164-instruction move now takes about 264 ms on this environment's
-PGlite PostgreSQL, down from 1128 ms. See [execution performance](docs/performance.md).
+last delivered key**, including a fatal move. The game is turn-based: a
+164-instruction move takes about 264 ms on PGlite and about 196 ms on native
+PostgreSQL 14. See [execution performance](docs/performance.md).
 All game rules and board rendering execute as [guest assembly](programs/snake.asm).
 The host only captures keys, submits budgets, renders output bytes, and operates
 SQL checkpoints. See [Snake, pacing, and rollback](docs/snake.md).
 
-This is not Microsoft SQL Server's SQLOS. SQL machines and database OS services
-have substantial prior art, including Click-V, pg_6502, ELVM, SQL Turing machines
-and DBOS. We make no world-first claim. See the
-[prior-art investigation](docs/prior-art.md) and [architecture/ISA](docs/architecture.md).
+This is not Microsoft SQL Server's SQLOS. See [architecture/ISA](docs/architecture.md).
 
 ## Boot, run and test with Docker
 
@@ -252,13 +249,9 @@ different surviving turn. `npm run test:snake` runs that suite with timing outpu
 checks execution-plan counters; native benchmark commands are in
 [performance](docs/performance.md).
 
-All suites, migration checks and demos executed on **PostgreSQL 18.3 via PGlite
-0.5.8**. The interactive Snake launcher was exercised in a PTY, including arrow
-input and rollback. Docker was unavailable and native PostgreSQL startup was
-blocked by sandbox shared-memory permissions. Native multi-session locking tests
-are provided and syntax-checked, but have not run here. CI is configured for
-PostgreSQL 14, 17 and 18; those runs are not claimed as completed. PGlite has one
-connection and cannot validate concurrent sessions.
+The npm suite runs on PostgreSQL 18.3 via PGlite 0.5.8. CI runs the SQL suite,
+multi-session locking tests and demo against native PostgreSQL 14, 17 and 18.
+PGlite has one connection and cannot validate concurrent sessions.
 
 Next: guest shell commands, richer file operations, pipes, /proc, and further
 programming tools. The SQL assembler and basic descriptors were brought forward

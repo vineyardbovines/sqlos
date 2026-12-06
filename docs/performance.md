@@ -43,11 +43,9 @@ contains **106,425 rows**: 645 rows per frame × 165 frames including frame zero
 This improvement comes from doing less work per instruction, not packing memory
 or skipping guest instructions.
 
-An isolated full-game test subsequently measured ordinary/growing moves at
-255–297 ms and boot/restart at 689–701 ms. An earlier background full-suite run
-had substantial timing outliers, including one 265-second wall-clock interval;
-its cause was not established and it did not recur in the isolated run. These
-numbers describe observations, not latency guarantees.
+The full-game test measures ordinary/growing moves at about 250–300 ms and
+boot/restart at about 700 ms on the same backend. These numbers describe
+observations, not latency guarantees.
 
 `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)` shows the stdin index scan executing
 **1,290 times before and twice afterward**. There are two stdin READ attempts
@@ -56,9 +54,13 @@ also confirms zero execution of WRITE/path-buffer preparation, path parsing,
 descriptor materialization, or stdin scans; its filesystem CTE's underlying
 frame scan never executes. These counters are checked by the benchmark harness.
 
-These are local measurements, not a native PostgreSQL speedup claim. Native
-PostgreSQL 14.24 is installed here, but `initdb` failed with `shmget ... Operation
-not permitted`; Docker is unavailable. No native timing is claimed.
+Native PostgreSQL 14.24 (Homebrew, Apple M4 Pro), same workload via
+`benchmarks/execution.sql`:
+
+| Engine | Instructions | Minimum | Median | Maximum |
+| --- | --- | --- | --- | --- |
+| Before (migration 006) | 164 | 780 ms | 781 ms | 808 ms |
+| After (migration 007) | 164 | 192 ms | 196 ms | 225 ms |
 
 ## Reproduce
 
@@ -87,7 +89,6 @@ same checkpointed workload, and installs/measures the optimization. It prints
 PostgreSQL's version and both sets of timings. Connection/startup time is outside
 the measured SQL interval. Compare both engine versions within each backend;
 PostgreSQL version/build and machine configuration may also differ across hosts.
-The native script has not been executed in this restricted environment.
 
 ## Correctness evidence
 

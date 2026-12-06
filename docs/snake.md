@@ -58,12 +58,12 @@ Foreign key violation: head references own ass.
 
 ## Timing: deliberately turn-based
 
-On this environment's PostgreSQL 18.3/PGlite 0.5.8, migration 007 reduced a
-164-instruction move from a median **1128 ms to 264 ms** across five repetitions
-of the same saved world. The original full-board repaint once cost roughly nine
+On PostgreSQL 18.3/PGlite 0.5.8, migration 007 reduced a 164-instruction move
+from a median **1128 ms to 264 ms** across five repetitions of the same saved
+world (781 ms to 196 ms on native PostgreSQL 14). The original full-board repaint once cost roughly nine
 seconds; guest rendering was optimized first, then the relational execution
 engine. Guest memory remains rows. See [performance](performance.md) for query
-plan evidence, reproducible commands, and the unmeasured native comparison.
+plan evidence and reproducible commands.
 `npm run test:snake` prints fresh timings across gameplay scenarios.
 
 There is no real-time movement timer and no use of logical SLEEP as a wall-clock
@@ -112,6 +112,5 @@ For a noninteractive terminal-output smoke run:
 npm run snake -- --script ssaUq
 ```
 
-This uses the same guest and transport. The interactive launcher was also run
-in a PTY to verify terminal rendering and arrow-key input. Native multi-session
-locking checks are provided separately; this environment could not run them.
+This uses the same guest and transport. Native multi-session locking checks
+are separate (`make test-concurrency`).

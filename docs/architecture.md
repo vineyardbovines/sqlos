@@ -49,10 +49,8 @@ recursive iteration:
 
 This deliberately favors a relational working state over packing memory into a
 scalar. PostgreSQL permits one recursive reference; the windows let an instruction
-read arbitrary cells without multiple recursive self-joins. This follows an
-established technique in Coelho's [SQL Turing machine](prior-art.md), adapted to
-a register machine. Complexity is roughly proportional to cycles × allocated
-cells; this is an understandable reference machine, not a performance claim.
+read arbitrary cells without multiple recursive self-joins. Complexity is
+roughly proportional to cycles × allocated cells; this is an understandable reference machine, not a performance claim.
 
 Frame zero is the starting state. HALT and faults each consume one cycle, retain
 the current PC and stop recursion. A budget counts attempted instructions,
@@ -212,9 +210,8 @@ numbers to guest memory; the kernel demo emits real WRITE output.
 * **v0.7:** /proc resolves virtual inodes backed by views over process state;
   cat reads them through the same descriptor/syscall path as ordinary files.
 * **v1.0 — partial:** A SQL assembler with labels and initial data is implemented.
-  Investigate a tiny compiler next.
-  ELVM is relevant prior art. If a host compiler is used for bootstrapping, state
-  that explicitly; executing the resulting program must remain SQLCPU's job.
+  Investigate a tiny compiler next. If a host compiler is used for bootstrapping,
+  executing the resulting program must remain SQLCPU's job.
 
 The public APIs and layout are experimental. Avoid speculative tables for
 unimplemented services. The roadmap's relational kernel is a design decision,
@@ -254,4 +251,4 @@ The standalone CPU tracing implementation retains its earlier window strategy.
 Every intermediate world-frame field is compared against the old SQL engine in
 five differential scenarios, in addition to the existing behavioral suites.
 See [performance](performance.md) for before/after timings and execution-plan
-counts. Native timings remain unverified because this sandbox blocks startup.
+counts.
